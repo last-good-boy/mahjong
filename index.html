@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = 'd8a280d0', u = new URL(location.href);
+(() => { const V = '5a77f717', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -1188,7 +1188,7 @@ $('#limit').addEventListener('touchstart', e => { if (document.body.classList.co
 $('#f').addEventListener('change', e => { const f = $('#f'); prefs = { ...prefs, speed: +f.speed.value, sound: f.sound.value === '1' }; if (!guest()) G.cfg.limit = +f.limit.value; if (live) { save(); publish(); } });
 $('#f').addEventListener('submit', e => {
   e.preventDefault(); const waitRoom = hosting() && !G.net; const f = $('#f'), cfg = { min: +f.min.value, rounds: +f.rounds.value, full: f.full.value === '1', limit: +f.limit.value };
-  { const { net: on, seatNm, seatId } = G ?? {}; G = E.create(cfg); if (on) Object.assign(G, { net: on, seatNm, seatId }); } if (waitRoom) { G.wait = net.code; $('#dlg-set').close(); save(); drawHome(); return; } live = true; hide(); clack(); drive();
+  { const { net: on, seatNm, seatId, outs } = G ?? {}; G = E.create(cfg); if (on) Object.assign(G, { net: on, seatNm, seatId, outs }); } if (waitRoom) { G.wait = net.code; $('#dlg-set').close(); save(); drawHome(); return; } live = true; hide(); clack(); drive();
 });
 function nextHand() { if (G.phase !== 'end') return; $('#dlg-end').close(); if (guest()) return send({ a: 'next' }); E.next(G); drive(); }
 const payHtml = d => `<div class="pay">${[0, 1, 2, 3].map(p => `<div class="${d[p] > 0 ? 'up' : ''}">${NM[p]}<b>${d[p] ? sgn(d[p]) : 0}</b>${pts(p)} 分</div>`).join('')}</div>`;
@@ -1208,7 +1208,7 @@ function showEnd() {
   $('#nx').onclick = nextHand; show($('#dlg-end'));
 }
 function again() { $('#dlg-end').close(); if (guest()) return send({ a: 'again' }); rematch(); }
-function rematch() { const { net: on, seatNm, seatId } = G; G = E.create(G.cfg); if (on) Object.assign(G, { net: on, seatNm, seatId }); drive(); }
+function rematch() { const { net: on, seatNm, seatId, outs } = G; G = E.create(G.cfg); if (on) Object.assign(G, { net: on, seatNm, seatId, outs }); drive(); }
 function showOver() {
   const o = [0, 1, 2, 3].sort((a, b) => G.scores[b] - G.scores[a]), me = o.indexOf(0);
   put($('#endbox'), `<h2 id="end-h">${['你贏晒！', '第二，唔錯', '第三，爭少少', '今日手風唔順'][me]}</h2><ol class="rk">${o.map(p => `<li>${av(p, o[0] === p ? 'win' : o[3] === p ? 'sad' : 'ok')}${NM[p]}<span>${pts(p)} 分</span></li>`).join('')}</ol><div class="acts"><button id="chg">改設定</button><button class="go" id="again">再開一枱</button></div>`);
@@ -1234,7 +1234,7 @@ function seated(p) { // 真人坐過嘅位一直留俾佢，房主撳咗「bot �
   const ok = x => !!net.g[x]?.peer || !!G.seatNm?.[x];
   return hosting() && !!G?.net && (p ? ok(p) : [1, 2, 3].some(ok));
 }
-function noWait() { for (const p of gone()) { delete G.seatNm[p]; delete G.seatId?.[p]; delete net.g[p]; } drive(); if (net.room) hostSync(net.room.peers()); }
+function noWait() { for (const p of gone()) { G.outs = { ...G.outs, [p]: { id: G.seatId?.[p], nm: G.seatNm[p] } }; delete G.seatNm[p]; delete G.seatId?.[p]; delete net.g[p]; } drive(); }
 function names() { NM = BOTS.slice(); FC = [0, 1, 2, 3]; for (const p of [1, 2, 3]) if (seated(p)) { NM[p] = net.g[p]?.nm ?? G.seatNm[p]; FC[p] = 4; } }
 const pack = a => a.map(d => (d.taken ? '!' : '') + String.fromCharCode(48 + d.t)).join('');
 const unpack = s => { const o = []; for (let i = 0; i < s.length; i++) { const taken = s[i] === '!'; if (taken) i++; o.push({ t: s.charCodeAt(i) - 48, ...(taken ? { taken } : {}) }); } return o; };
@@ -1281,7 +1281,7 @@ function onRoom({ peers }) {
     const h = net.hosts.find(p => p.presence.rm === net.code);
     if (h?.peer !== net.to) { net.to = h?.peer; net.n = -1; net.sent = false; if (h) { net.lostAt = 0; net.room.presence({ to: h.peer, act: null }).catch(() => {}); } }
     if (net.lost !== !h) { net.lost = !h; if (live) bar(); }
-    if (h?.presence.st?.[net.me]) takeView(h); else net.full = !!h && (!!h.presence.v || Object.keys(h.presence.st ?? {}).length >= 3);
+    if (h?.presence.st?.[net.me]) takeView(h); else { net.lock = !!h?.presence.v; net.full = !!h && !net.lock && Object.keys(h.presence.st ?? {}).length >= 3; }
   }
   else if (net.hosts.length && !net.no && !net.ask && atHome()) return join(net.hosts[0].presence.rm); // 有人開咗房就自動入座
   if (WEB && hosting() && !net.up && net.room.stat.s === 'ok') { net.up = true; publish(); }
@@ -1292,7 +1292,7 @@ function hostSync(peers) {
   for (const p of inRoom()) if (!here.has(net.g[p].peer)) { net.g[p].peer = null; net.g[p].left = Date.now(); moved = true; if (!G.net) delete net.g[p]; }
   for (const q of mine) if (!inRoom().some(p => net.g[p].peer === q.peer)) { // 新朋友：坐返自己原本個位，冇就揀空位
     let nm = clean(q.presence.nm) || '朋友'; if (nm === '朋友' && inRoom().some(p => net.g[p].nm === nm)) nm += inRoom().length + 1;
-    const free = [2, 1, 3].filter(p => !net.g[p]?.peer), was = (G.net && G.seatNm) || {}, ids = (G.net && G.seatId) || {}, p = free.find(p => ids[p] === q.peer) ?? free.find(p => was[p] === nm) ?? free.find(p => !was[p]); // was：房主重開頁都記得邊個坐邊
+    const free = [2, 1, 3].filter(p => !net.g[p]?.peer), was = (G.net && G.seatNm) || {}, ids = (G.net && G.seatId) || {}, outs = G.outs ?? {}, p = free.find(p => ids[p] === q.peer) ?? free.find(p => was[p] === nm) ?? (G.net ? free.find(p => !was[p] && (outs[p]?.id === q.peer || outs[p]?.nm === nm)) : free[0]); // 開咗波就鎖房，淨係原班人返得入 // was：房主重開頁都記得邊個坐邊
     if (p) { net.g[p] = { peer: q.peer, nm, left: 0 }; if (G.net) { G.seatNm = { ...was, [p]: nm }; G.seatId = { ...ids, [p]: q.peer }; } moved = true; }
   }
   if (moved) { if (G.net) return drive(); publish(); drawNet(); } // 未開波：更新等候房名單
@@ -1367,7 +1367,7 @@ function drawHome(fresh) {
   if (!room) return;
   const ls = h ? [net.name, ...inRoom().map(p => net.g[p].nm)] : (net.hosts.find(x => x.peer === net.to)?.presence.ls ?? []).slice(0, 4).map(clean);
   $('#h-title').textContent = h ? '等朋友入嚟' : net.to ? `${ls[0] || '房主'}間房` : '入緊房';
-  $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : (WEB ? st === 'nohost' : net.slow) ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '駁緊線…');
+  $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.lock ? '已經開咗波，唔可以再加入。' : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : (WEB ? st === 'nohost' : net.slow) ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '駁緊線…');
   put($('#h-seats'), [0, 1, 2, 3].map(i => `<li class="${ls[i] ? 'in' : ''}">${ls[i] ? faceOf(i ? 4 : 0, 'win') : '<i></i>'}<b>${ls[i] || '等緊…'}</b>${ls[i] && !i ? '<small>房主</small>' : ''}</li>`).join(''));
   $('#copy').hidden = !(WEB && ready); $('#h-link').textContent = WEB && ready ? location.origin + location.pathname + '#r' + net.code : ''; $('#h-start').hidden = $('#h-rule').hidden = !h; $('#h-start').disabled = !n; $('#h-rule').textContent = `規則：${['雞糊', '1番', '', '3番起糊'][G.cfg.min]}，${G.cfg.rounds === 4 ? '四圈' : '一圈'}，限時 ${limit()} 秒`;
   $('#net-how').hidden = !!WEB || !h; $('#h-line').textContent = WEB && net.room?.stat.l ? '線路：' + net.room.stat.l : '';
