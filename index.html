@@ -149,9 +149,22 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 .rk{list-style:none;margin:0;padding:0}.rk li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #d5dcea;font-size:18px;font-weight:700}.rk svg{width:46px;height:46px;border-radius:50%;background:var(--pale)}.rk span{margin-left:auto;font-size:24px;font-variant-numeric:tabular-nums}
 @media(max-width:480px){dialog>div{padding:16px}.two{columns:1}dialog h2{font-size:28px}}
 </style>
+<style>
+#home{position:fixed;inset:0;z-index:20;overflow:auto;display:grid;place-items:center;padding:24px 16px;color:#fff;background:radial-gradient(ellipse at 50% 30%,#8fca1f,#4b9a22 38%,#27751f 72%,#1b5a20);text-shadow:0 1px 2px #0008}#home[hidden],#home [hidden]{display:none!important}
+#home>div{width:min(420px,100%)}#home h2{font:900 clamp(40px,12vw,58px)/1.1 var(--serif);margin:0 0 24px;text-align:center}#h-room h2{font-size:34px;margin:0 0 6px}#home p{margin:0 0 14px;text-align:center}#home p:empty{display:none}
+#home button{display:block;width:100%;min-height:54px;margin:10px 0;padding:8px 14px;border:2px solid #fff;border-radius:12px;background:#0003;color:#fff;font-size:19px}#home button.go{background:var(--red);border-color:var(--red);font-size:21px;min-height:60px}#home button.wh{background:#fff;color:var(--ink)}#home button:disabled{opacity:.45;cursor:default}
+#nick{display:block;width:100%;height:58px;font:700 22px var(--sans);text-align:center;border:0;border-radius:12px;color:var(--ink);background:#fff}#nick::placeholder{font-weight:400;font-size:17px;color:#5b6678}
+#h-seats{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;line-height:1.3}#h-seats svg,#h-seats i{display:block;width:62px;height:62px;border-radius:50%;margin:0 auto 6px;border:3px solid #fff}#h-seats i{border-style:dashed;opacity:.6}#h-seats b{display:block;font-size:15px;overflow-wrap:anywhere}#h-seats small{font-size:13px}#h-seats li:not(.in){opacity:.8}
+.pair{display:flex;gap:10px}#home #h-rule,#home #h-leave{font-size:16px;min-height:46px}
+</style>
+<section id="home" aria-label="主頁"><div>
+<div id="h-menu"><h2>港式麻雀</h2><button class="go" id="h-friend">同朋友玩</button><button class="go" id="h-join" hidden></button><button class="wh" id="h-solo">自己同 bot 玩</button><button id="h-cont" hidden>繼續上次嗰局</button><button id="h-rules">番數表</button><p id="h-msg"></p></div>
+<form id="h-ask" hidden><h2>你叫咩名？</h2><input id="nick" maxlength="8" autocomplete="off" aria-label="你個名" placeholder="最多 8 個字"><button class="go" id="h-go">入房</button><button type="button" id="h-back">返主頁</button></form>
+<div id="h-room" hidden><h2 id="h-title"></h2><p id="h-t" aria-live="polite"></p><ul id="h-seats"></ul><button class="wh" id="copy" hidden>邀請朋友</button><button class="go" id="h-start">開始打</button><p id="net-how">朋友要你撳 Share 用 email 邀請，再用嗰個 email 登入 Claude 先入到。</p><div class="pair"><button id="h-rule"></button><button id="h-leave">離開</button></div></div>
+</div></section>
 <dialog id="dlg-set" aria-labelledby="set-h"><div>
 <h2 id="set-h">開枱</h2><div class="cast" id="cast"></div>
-<div id="menu"><button type="button" id="btn-net">同朋友一齊玩</button><button type="button" id="btn-rules">番數表</button><button type="button" id="btn-rot" hidden>轉做打橫</button></div>
+<div id="menu"><button type="button" id="btn-net">連線狀態</button><button type="button" id="btn-home">返主頁</button><button type="button" id="btn-rules">番數表</button><button type="button" id="btn-rot" hidden>轉做打橫</button></div>
 <form id="f">
 <fieldset><legend>起糊</legend><div class="seg"><label><input type="radio" name="min" value="0" id="min0"><span>雞糊</span></label><label><input type="radio" name="min" value="1" id="min1"><span>1番</span></label><label><input type="radio" name="min" value="3" id="min3" checked><span>3番</span></label></div></fieldset>
 <fieldset><legend>打幾耐</legend><div class="seg"><label><input type="radio" name="rounds" value="1" id="r1" checked><span>一圈</span></label><label><input type="radio" name="rounds" value="4" id="r4"><span>四圈</span></label></div></fieldset>
@@ -160,7 +173,7 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 <fieldset><legend>Bot 速度</legend><div class="seg"><label><input type="radio" name="speed" value="0" id="sp0"><span>慢</span></label><label><input type="radio" name="speed" value="1" id="sp1" checked><span>正常</span></label><label><input type="radio" name="speed" value="2" id="sp2"><span>快</span></label></div></fieldset>
 <fieldset><legend>聲音</legend><div class="seg"><label><input type="radio" name="sound" value="1" id="snd1" checked><span>開</span></label><label><input type="radio" name="sound" value="0" id="snd0"><span>熄</span></label></div></fieldset>
 <p id="set-note" hidden>起糊、圈數、出銃要開新枱先轉到；其他即刻生效。</p>
-<div class="acts"><button type="button" id="back" hidden>返去打牌</button><button class="go" id="go" autofocus>開枱</button></div>
+<div class="acts"><button type="button" id="back" hidden>返去打牌</button><button class="go" id="go">開枱</button></div>
 </form></div></dialog>
 
 <dialog id="dlg-rules" aria-labelledby="rl-h"><div>
@@ -173,14 +186,11 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 <p>莊家食糊或者流局就連莊。兩家同時食同一隻牌，由出銃嗰家數起，輪先嗰個截糊。摸齊七隻花可以食花糊。未計「包自摸」同「過水」。</p>
 <h3>點玩</h3>
 <p>電腦撳一下就打出；手機撳一下揀牌，再撳先打。有得上或者碰嗰陣，直接打手上隻牌就當過。鍵盤用左右鍵同 Enter。牌頂有白點，即係打咗嗰隻就叫糊。開咗限時，夠鐘會自動過，或者打走最右嗰隻；食得糊就會幫你食。</p>
-<div class="acts"><button class="go" data-close>返去打牌</button></div></div></dialog>
+<div class="acts"><button class="go" data-close>明白</button></div></div></dialog>
 
 <dialog id="dlg-net" aria-labelledby="net-h"><div>
 <h2 id="net-h">同朋友一齊玩</h2>
 <p id="net-t" aria-live="polite"></p>
-<button type="button" id="copy" hidden>邀請朋友</button>
-<label id="net-nick">你個名 <input id="nick" maxlength="8" autocomplete="off" placeholder="最多 8 個字"></label>
-<div id="net-how"><p>呢個係 Claude 版：朋友要你撳 Share 用 <b>email</b> 邀請，再用嗰個 email 登入，先會自動入座。公開 link 連唔到。</p></div>
 <div class="acts" id="net-b"></div></div></dialog>
 
 <dialog id="dlg-end" aria-labelledby="end-h"><div id="endbox"></div></dialog>
@@ -299,7 +309,7 @@ body.land:not(:has(#btns button)) #bar{right:196px}body.land:not(.rot):not(:has(
 .land #round span{text-indent:0}#round span{margin-left:12px}.land #round span{margin:0}
 .land #s0 .who{left:126px;bottom:15px}
 body.land #bar,body.land:not(.rot) #bar,body.land:not(:has(#btns button)) #bar,body.land:not(.rot):not(:has(#btns button)) #bar{left:215px;right:72px;pointer-events:none}#bar>*{pointer-events:auto}
-#menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0}#menu button{width:100%;height:44px;margin:0;border:2px solid var(--felt);border-radius:10px;background:#fff;color:var(--felt);font-size:16px}#menu #btn-net{background:var(--felt);color:#fff}
+#menu[hidden]{display:none!important}#menu button[hidden]{display:none}#menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0}#menu button{width:100%;height:44px;margin:0;border:2px solid var(--felt);border-radius:10px;background:#fff;color:var(--felt);font-size:16px}#menu #btn-net{background:var(--felt);color:#fff}
 .land .cast{display:none}.land #dlg-set>div{grid-template:auto 1fr / 150px minmax(0,1fr)}.land #menu{grid-area:2/1;grid-template-columns:1fr;align-content:start}.land #f{grid-area:1/2/3/3}
 </style>
 <style>
@@ -311,9 +321,7 @@ body.land #bar,body.land:not(.rot) #bar,body.land:not(:has(#btns button)) #bar,b
 #limit::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--felt)}
 </style>
 <style>
-#copy{width:100%;height:52px;border:0;border-radius:10px;background:var(--felt);color:#fff;font-size:19px;margin:6px 0}#net-nick{display:flex;align-items:center;gap:12px;font-weight:700;margin:10px 0}#nick{flex:1;height:46px;font:16px var(--sans);padding:0 12px;border:2px solid var(--ink);border-radius:10px;color:var(--ink);background:#fff}#copy[hidden],#net-nick[hidden]{display:none}#net-how p{font-size:15px}
 </style>
-<style>/* 問名嗰格打直顯示，方便打字 */.rot dialog.up{transform:translate(-50%,-50%);top:30%;width:calc(var(--S) - 24px);max-height:none}</style>
 <script>
 // ===== 港式麻雀 engine：純邏輯，冇 DOM。State G 係 plain JSON，可以直接存檔。 =====
 // 牌編號：0-8 萬、9-17 索、18-26 筒、27-30 東南西北、31 中、32 發、33 白、34-37 梅蘭菊竹、38-41 春夏秋冬
@@ -1119,11 +1127,11 @@ $('#btns').addEventListener('click', e => {
 const show = d => { if (!d.open) d.showModal(); };
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
 $('#btn-rules').onclick = () => { show($('#dlg-rules')); $('#dlg-set').close(); };
-$('#dlg-rules').addEventListener('close', () => { if (!live) openSet(); });
+
 function openSet() {
   const f = $('#f'), on = live && G.phase !== 'over';
   f.min.value = G.cfg.min; f.rounds.value = G.cfg.rounds; f.full.value = G.cfg.full ? 1 : 0; f.speed.value = prefs.speed; f.sound.value = prefs.sound ? 1 : 0; f.limit.value = limit(); showLimit(); $('#f-limit').hidden = guest();
-  $('#set-h').textContent = on ? '設定' : '開枱'; $('#go').textContent = on ? '開新枱' : '開枱'; $('#back').hidden = $('#set-note').hidden = !on;
+  const wr = hosting() && !G.net; $('#menu').hidden = atHome(); $('#btn-net').hidden = !net.role; $('#set-h').textContent = on ? '設定' : wr ? '規則' : '自己同 bot 玩'; $('#go').textContent = on ? '開新枱' : wr ? '用呢啲規則' : '開枱'; $('#back').hidden = false; $('#back').textContent = on ? '返去打牌' : '取消'; $('#set-note').hidden = !on;
   $('#go').hidden = guest(); if (guest()) $('#set-note').hidden = true;
   show($('#dlg-set'));
 }
@@ -1139,10 +1147,9 @@ $('#limit').addEventListener('pointerup', e => { if (document.body.classList.con
 $('#limit').addEventListener('touchstart', e => { if (document.body.classList.contains('rot')) e.preventDefault(); }, { passive: false });
 $('#f').addEventListener('change', e => { const f = $('#f'); prefs = { ...prefs, speed: +f.speed.value, sound: f.sound.value === '1' }; if (!guest()) G.cfg.limit = +f.limit.value; if (live) { save(); publish(); } });
 $('#f').addEventListener('submit', e => {
-  e.preventDefault(); const f = $('#f'), cfg = { min: +f.min.value, rounds: +f.rounds.value, full: f.full.value === '1', limit: +f.limit.value };
-  { const { net: on, seatNm } = G ?? {}; G = E.create(cfg); if (on) Object.assign(G, { net: on, seatNm }); } live = true; $('#dlg-set').close(); $('#dlg-end').close(); clack(); drive();
+  e.preventDefault(); const waitRoom = hosting() && !G.net; const f = $('#f'), cfg = { min: +f.min.value, rounds: +f.rounds.value, full: f.full.value === '1', limit: +f.limit.value };
+  { const { net: on, seatNm } = G ?? {}; G = E.create(cfg); if (on) Object.assign(G, { net: on, seatNm }); } if (waitRoom) { G.wait = net.code; $('#dlg-set').close(); save(); drawHome(); return; } live = true; hide(); clack(); drive();
 });
-$('#dlg-set').addEventListener('close', () => { if (!live && !guest() && !$('#dlg-net').open && !$('#dlg-rules').open) { live = true; drive(); } });
 function nextHand() { if (G.phase !== 'end') return; $('#dlg-end').close(); if (guest()) return send({ a: 'next' }); E.next(G); drive(); }
 const payHtml = d => `<div class="pay">${[0, 1, 2, 3].map(p => `<div class="${d[p] > 0 ? 'up' : ''}">${NM[p]}<b>${d[p] ? sgn(d[p]) : 0}</b>${pts(p)} 分</div>`).join('')}</div>`;
 function showEnd() {
@@ -1200,7 +1207,7 @@ function tableView() { // 大家都睇得嘅枱面 + 每個朋友自己嗰份；
 function publish() {
   if (!hosting() || !net.room) return;
   const st = {}; for (const p of inRoom()) st[net.g[p].peer] = p;
-  net.room.presence({ mj: 'h', rm: net.code, nm: net.name, st, n: net.n, sy: said, v: G.net && inRoom().length ? tableView() : null }).catch(e => console.error('room', e.code));
+  net.room.presence({ mj: 'h', rm: net.code, ls: [net.name, ...inRoom().map(p => net.g[p].nm)], nm: net.name, st, n: net.n, sy: said, v: G.net && inRoom().length ? tableView() : null }).catch(e => console.error('room', e.code));
   said = null;
 }
 function send(a) { net.sent = true; sel = -1; net.room?.presence({ act: { n: net.n, ...a } }).catch(() => {}); render(); }
@@ -1220,7 +1227,7 @@ function takeView(p) { // 朋友嗰邊：將枱面轉到自己坐 0 位
     const y = p.presence.sy; if (y) say(r(y[0]), clean(y[1]), true);
     if (y || (G.acts !== old?.acts && G.acts)) clack();
     if (G.phase !== 'end' && G.phase !== 'over' && $('#dlg-end').open) $('#dlg-end').close();
-    if ($('#dlg-net').open && first) $('#dlg-net').close();
+    if (first) hide();
     render(); if (G.phase === 'end') later(showEnd, 1100); else if (G.phase === 'over') showOver();
   } catch (e) { console.error(e); }
 }
@@ -1234,9 +1241,9 @@ function onRoom({ peers }) {
     if (net.lost !== !h) { net.lost = !h; if (live) bar(); }
     if (h?.presence.st?.[net.me]) takeView(h); else net.full = !!h && Object.keys(h.presence.st ?? {}).length >= 3;
   }
-  else if (net.hosts.length && !net.no && !net.ask) return join(net.hosts[0].presence.rm); // 有人開咗房就自動入座
+  else if (net.hosts.length && !net.no && !net.ask && atHome()) return join(net.hosts[0].presence.rm); // 有人開咗房就自動入座
   if (WEB && hosting() && !net.up && net.room.stat.s === 'ok') { net.up = true; publish(); }
-  if ($('#dlg-net').open) drawNet();
+  drawNet();
 }
 function hostSync(peers) {
   const mine = peers.filter(p => p.presence.mj === 'g' && p.presence.to === net.me), here = new Set(mine.map(p => p.peer)); let moved = false;
@@ -1246,8 +1253,8 @@ function hostSync(peers) {
     const free = [2, 1, 3].filter(p => !net.g[p]?.peer), was = G.seatNm ?? {}, p = free.find(p => (net.g[p]?.nm ?? was[p]) === nm) ?? free.find(p => !net.g[p] && !was[p]) ?? free[0]; // was：房主重開頁都記得邊個坐邊
     if (p) { net.g[p] = { peer: q.peer, nm, left: 0 }; if (G.net) G.seatNm = { ...was, [p]: nm }; moved = true; }
   }
-  if (moved) { if (G.net) return drive(); if (inRoom().length) return begin(); publish(); } // 第一個朋友一到就開波，之後嚟嘅頂替 bot
-  for (const p of inRoom()) { const nm = clean(mine.find(q => q.peer === net.g[p].peer)?.presence.nm); if (nm && nm !== net.g[p].nm) { net.g[p].nm = nm; if (G.seatNm) G.seatNm[p] = nm; names(); seats(); } }
+  if (moved) { if (G.net) return drive(); publish(); drawNet(); } // 未開波：更新等候房名單
+  for (const p of inRoom()) { const nm = clean(mine.find(q => q.peer === net.g[p].peer)?.presence.nm); if (nm && nm !== net.g[p].nm) { net.g[p].nm = nm; if (G.seatNm) G.seatNm[p] = nm; if (G.net) { names(); seats(); } else { publish(); drawNet(); } } }
   if (!G.net) return;
   for (const p of inRoom()) {
     const a = mine.find(q => q.peer === net.g[p].peer)?.presence.act; if (!a || a.n !== net.n) continue;
@@ -1268,75 +1275,87 @@ async function openRoom() { // Claude 版問平台攞；獨立版用 PeerJS
   const dead = () => { net.off = true; net.room = null; drawNet(); };
   net.stop = room.onPeers(onRoom, dead); return true;
 }
-async function connect() { // 開頁：有房就接返落去
-  const inv = /^#r(\d{6})$/.exec(location.hash)?.[1], back = remembered();
-  if (G?.net) { net.code = String(G.net); net.name = clean(prefs.nick) || '房主'; net.role = 'h'; if (await openRoom()) publish(); else net.role = null; return; }
-  if (back) return join(back);
-  if (inv) { $('#dlg-set').close(); join(inv); if (!net.ask) openNet(); return; }
-  if (!WEB) await openRoom();
+const atHome = () => !$('#home').hidden;
+const hide = () => { $('#home').hidden = true; orient(); for (const d of ['#dlg-net', '#dlg-set', '#dlg-end']) $(d).close(); };
+function goHome() { clearTimeout(tm); live = false; for (const d of ['#dlg-net', '#dlg-set', '#dlg-end']) $(d).close(); $('#home').hidden = false; orient(); drawHome(true); }
+async function connect() { // 開頁：玩緊連線局或者等緊人就接返落去，否則停喺主頁
+  const inv = /^#r(\d{6})$/.exec(location.hash)?.[1], back = remembered(), code = G?.net || G?.wait;
+  if (code && !(inv && inv !== String(code))) {
+    Object.assign(net, { code: String(code), name: clean(prefs.nick) || '房主', role: 'h' });
+    if (G.net) { hide(); live = true; drive(); }
+    if (await openRoom()) publish(); else net.role = null; drawNet(); return;
+  }
+  if (back || inv) return join(back || inv);
+  if (!WEB) { await openRoom(); net.off = false; drawNet(); }
 }
 async function join(code) {
-  if (!clean(prefs.nick)) { if (net.ask !== code) { net.ask = code; $('#dlg-set').close(); $('#dlg-end').close(); clearTimeout(tm); openNet(); $('#nick').focus(); } return; } // 未有名就問咗先
-  net.ask = null;
-  if (live && !guest()) solo = G; clearTimeout(tm);
-  Object.assign(net, { role: 'g', code, to: null, n: -1, sent: false, lost: true }); remember(code);
-  if (!await openRoom()) { net.role = null; remember(null); live = !!solo; if (solo) drive(); return; }
-  net.room.presence({ mj: 'g', nm: clean(prefs.nick), to: null, act: null }).catch(() => {}); net.slow = false; clearTimeout(net.wait); net.wait = setTimeout(() => { net.slow = true; if ($('#dlg-net').open) drawNet(); }, 6000);
-  drawNet(); if (!$('#dlg-net').open && !live) openNet();
+  if (!atHome()) goHome();
+  if (!clean(prefs.nick)) { if (net.ask !== code) { net.ask = code; drawHome(true); } return; } // 未有名就問咗先
+  if (!guest()) solo = G;
+  Object.assign(net, { role: 'g', ask: null, no: false, code, to: null, n: -1, sent: false, lost: true, slow: false }); remember(code); drawHome();
+  clearTimeout(net.wait); net.wait = setTimeout(() => { net.slow = true; drawNet(); }, 6000);
+  if (!await openRoom()) { net.role = null; remember(null); drawHome(); return; }
+  net.room.presence({ mj: 'g', nm: clean(prefs.nick), to: null, act: null }).catch(() => {}); drawNet();
 }
 async function host() {
-  Object.assign(net, { role: 'h', no: false, g: {}, up: false, name: clean(prefs.nick) || '房主', code: String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000) });
-  delete G.net; clearTimeout(tm);
-  if (!await openRoom()) { net.role = null; drawNet(); return; } publish(); drawNet();
+  if (!clean(prefs.nick)) { net.ask = 'host'; drawHome(true); return; }
+  Object.assign(net, { role: 'h', ask: null, no: false, g: {}, up: false, name: clean(prefs.nick), code: String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000) });
+  G.wait = net.code; save(); drawHome(); // 去 send link 嗰陣頁面俾電話閂咗，返嚟都係同一間房
+  if (!await openRoom()) { net.role = null; delete G.wait; drawHome(); return; } publish(); drawHome();
 }
-function begin() { G = E.create(G.cfg); G.net = net.code; G.seatNm = Object.fromEntries(inRoom().map(p => [p, net.g[p].nm])); live = true; for (const d of ['#dlg-net', '#dlg-set', '#dlg-end']) $(d).close(); drive(); }
+function begin() { G = E.create(G.cfg); G.net = net.code; G.seatNm = Object.fromEntries(inRoom().map(p => [p, net.g[p].nm])); live = true; hide(); clack(); drive(); }
 function leave() {
-  const was = net.role; remember(null); net.no = true;
-  net.room?.presence({ mj: null, rm: null, nm: null, to: null, act: null, v: null, st: null, n: null, sy: null }).catch(() => {});
-  if (WEB) { net.stop?.(); net.room?.close(); net.room = null; }
-  Object.assign(net, { role: null, g: {}, sent: false, lost: false, code: '', to: null });
-  if (was === 'g') { G = solo ?? E.create({ min: 3, rounds: 1, full: true }); solo = null; } else delete G.net;
-  live = true; $('#dlg-net').close(); $('#dlg-end').close(); drive();
+  const was = net.role; remember(null); net.no = true; clearTimeout(net.wait);
+  net.room?.presence({ mj: null, rm: null, ls: null, nm: null, to: null, act: null, v: null, st: null, n: null, sy: null }).catch(() => {});
+  if (WEB) { net.stop?.(); net.room?.close(); net.room = null; if (location.hash) history.replaceState(null, '', location.pathname); }
+  Object.assign(net, { role: null, ask: null, g: {}, sent: false, lost: false, full: false, code: '', to: null });
+  if (was === 'g') { G = solo ?? E.create({ min: 3, rounds: 1, full: true }); solo = null; } else if (G.net) G = E.create(G.cfg); delete G.net; delete G.wait;
+  goHome(); save();
 }
-function drawNet() {
-  const st = WEB && net.room?.stat.s, playing = (hosting() && G.net) || (guest() && live && net.n >= 0);
-  const bad = { bad: '呢個瀏覽器唔支援連線，用 Chrome 或者 Safari 試下。', net: '上唔到網，再試緊…', fail: '搵到間房，但係兩部機駁唔通。試下其中一個轉用 Wi-Fi 或者 4G／5G。', busy: '你可能開咗兩個同樣嘅頁，閂咗舊嗰個；再試緊…' }[st], ready = hosting() && (!WEB || st === 'ok');
-  const t = net.off ? '呢度連唔到線。用公開 link 入嚟係唔得㗎：要房主用 email 邀請你，再用嗰個 email 登入 Claude。' : bad ? bad
-    : playing ? (net.lost && guest() ? '房主離咗線，等緊佢返嚟。' : `連緊線：${NM.filter((n, p) => FC[p] === 4).join('、') || '等緊朋友返嚟'}`)
-    : ready ? (WEB ? '開咗房！send 條 link 俾朋友，佢一撳就自動入座開波。唔好閂呢頁。' : '開咗房！朋友一打開呢個遊戲就自動入座開波。唔好閂呢頁。') : hosting() ? '開緊房…'
-    : net.full ? '間房滿咗。' : net.slow || st === 'nohost' ? '房主仲未上線。唔使走，佢一開房你就會自動入座。' : '入緊座…';
-  $('#dlg-net').classList.toggle('up', !!net.ask);
-  if (net.ask) {
-    $('#net-t').textContent = '你叫咩名？打完就入座。'; $('#copy').hidden = $('#net-how').hidden = true; $('#net-nick').hidden = false;
-    put($('#net-b'), '<button class="go" id="n-in">入座</button>'); $('#n-in').onclick = enter; return;
+const netBad = () => net.off ? '呢度連唔到線。用公開 link 入嚟係唔得㗎：要房主用 email 邀請你，再用嗰個 email 登入 Claude。' : ({ bad: '呢個瀏覽器唔支援連線，用 Chrome 或者 Safari 試下。', net: '上唔到網，再試緊…', fail: '搵到間房，但係兩部機駁唔通。試下其中一個轉用 Wi-Fi 或者 4G／5G。', busy: '你可能開咗兩個同樣嘅頁，閂咗舊嗰個；再試緊…' }[WEB && net.room?.stat.s] ?? '');
+function drawHome(fresh) {
+  const st = WEB && net.room?.stat.s, room = !!net.role && !net.ask, h = hosting(), ready = h && !!net.room && (!WEB || st === 'ok'), n = inRoom().length;
+  $('#h-menu').hidden = !!net.ask || room; $('#h-ask').hidden = !net.ask; $('#h-room').hidden = !room;
+  if (fresh && net.ask) { $('#nick').value = prefs.nick || ''; $('#h-go').textContent = net.ask === 'host' ? '開房' : '入房'; $('#nick').focus({ preventScroll: true }); }
+  if (!net.ask && !room) {
+    const o = net.hosts.find(() => net.no); $('#h-cont').hidden = !(G && G.acts > 0 && G.phase !== 'over' && !G.net); $('#h-join').hidden = !o; if (o) $('#h-join').textContent = `入${clean(o.presence.nm) || '朋友'}間房`;
+    $('#h-msg').textContent = net.off ? netBad() : '';
   }
-  $('#net-t').textContent = t; $('#copy').hidden = !(WEB && ready); $('#net-how').hidden = !!WEB || playing || !(net.off || hosting()); $('#net-nick').hidden = net.off;
-  put($('#net-b'), (net.role ? `<button id="n-leave">${playing ? '離開' : '取消'}</button>` : '') + '<button data-close>閂咗佢</button>');
-  if ($('#n-leave')) $('#n-leave').onclick = leave;
+  if (!room) return;
+  const ls = h ? [net.name, ...inRoom().map(p => net.g[p].nm)] : (net.hosts.find(x => x.peer === net.to)?.presence.ls ?? []).slice(0, 4).map(clean);
+  $('#h-title').textContent = h ? '等朋友入嚟' : net.to ? `${ls[0] || '房主'}間房` : '入緊房';
+  $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : net.slow || st === 'nohost' ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '搵緊間房…');
+  put($('#h-seats'), [0, 1, 2, 3].map(i => `<li class="${ls[i] ? 'in' : ''}">${ls[i] ? faceOf(i ? 4 : 0, 'win') : '<i></i>'}<b>${ls[i] || '等緊…'}</b>${ls[i] && !i ? '<small>房主</small>' : ''}</li>`).join(''));
+  $('#copy').hidden = !(WEB && ready); $('#h-start').hidden = $('#h-rule').hidden = !h; $('#h-start').disabled = !n; $('#h-rule').textContent = `規則：${['雞糊', '1番', '', '3番起糊'][G.cfg.min]}，${G.cfg.rounds === 4 ? '四圈' : '一圈'}，限時 ${limit()} 秒`;
+  $('#net-how').hidden = !!WEB || !h;
 }
-function openNet() { $('#nick').value = prefs.nick || ''; net.peek = true; drawNet(); show($('#dlg-net')); }
-function enter() {
-  const nm = clean($('#nick').value); if (!nm) { $('#net-t').textContent = '打返個名先，等大家知你係邊個。'; $('#nick').focus(); return; }
-  prefs.nick = nm; save(); const c = net.ask; net.ask = null; join(c);
+function drawNet() { // 開咗波之後嘅連線狀態
+  if (atHome()) return drawHome(); if (!$('#dlg-net').open) return;
+  $('#net-t').textContent = netBad() || (net.lost && guest() ? '房主離咗線，等緊佢返嚟。' : `連緊線：${NM.filter((n, p) => FC[p] === 4).join('、') || '等緊朋友返嚟'}`);
+  put($('#net-b'), (net.role ? '<button id="n-leave">離開房間</button>' : '') + '<button data-close>返去打牌</button>'); if ($('#n-leave')) $('#n-leave').onclick = leave;
 }
-$('#nick').onkeydown = e => { if (e.key === 'Enter' && net.ask) { e.preventDefault(); enter(); } };
-$('#nick').onchange = () => { if (net.ask) return; // 改名即刻生效
-  prefs.nick = clean($('#nick').value); save();
-  if (hosting()) { net.name = prefs.nick || '房主'; publish(); } else if (guest()) net.room?.presence({ nm: prefs.nick }).catch(() => {});
+$('#h-ask').onsubmit = e => {
+  e.preventDefault(); const nm = clean($('#nick').value); if (!nm) { $('#nick').focus(); return; }
+  prefs.nick = nm; save(); const c = net.ask; net.ask = null; c === 'host' ? host() : join(c);
 };
+$('#h-back').onclick = () => { net.ask = null; net.no = true; drawHome(); };
+$('#h-friend').onclick = host; $('#h-join').onclick = () => net.hosts.length && join(net.hosts[0].presence.rm);
+$('#h-solo').onclick = () => openSet(); $('#h-rules').onclick = () => show($('#dlg-rules')); $('#h-rule').onclick = () => openSet();
+$('#h-cont').onclick = () => { hide(); live = true; drive(); };
+$('#h-start').onclick = begin; $('#h-leave').onclick = leave;
+$('#btn-home').onclick = () => { net.role ? leave() : (save(), goHome()); };
 $('#copy').onclick = async () => {
   const url = location.href.split('#')[0] + '#r' + net.code, done = s => { $('#copy').textContent = s; setTimeout(() => { $('#copy').textContent = '邀請朋友'; }, 2500); };
   if (navigator.share && ptr === 'touch') { try { await navigator.share({ title: '港式麻雀', text: '入嚟打牌！', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); done('抄咗喇'); } catch { done('抄唔到'); }
 };
-$('#btn-net').onclick = () => { if (!net.role) { net.no = false; if (net.hosts.length) join(net.hosts[0].presence.rm); else host(); } openNet(); $('#dlg-set').close(); };
-$('#dlg-net').addEventListener('close', () => { net.peek = false; clearTimeout(net.wait); if (net.ask) { net.ask = null; net.no = true; if (live) return drive(); } if (!live && !guest()) { live = true; drive(); } else if (hosting() && !G.net) { live = true; drive(); } });
+$('#btn-net').onclick = () => { $('#dlg-set').close(); drawNet(show($('#dlg-net'))); };
 
 // ---------- 大細 ----------
 const body = document.body, root = document.documentElement;
 function orient() { // 決定打橫定打直；直身電話揀咗打橫就成張枱轉 90 度
   const W = root.clientWidth, H = root.clientHeight, phone = W < 600 && H > W * 1.25;
-  const rot = phone && prefs.land, land = rot || (H < 560 && W > H * 1.25);
+  const home = !$('#home').hidden, rot = phone && prefs.land && !home, land = rot || (H < 560 && W > H * 1.25);
   body.classList.toggle('rot', rot); body.classList.toggle('land', land);
   root.style.setProperty('--L', (rot ? H : W) + 'px'); root.style.setProperty('--S', (rot ? W : H) + 'px');
   $('#btn-rot').hidden = !phone; $('#btn-rot').textContent = rot ? '轉做打直' : '轉做打橫';
@@ -1364,10 +1383,11 @@ function start(d) {
   const s = d?.G ? d : load();
   if (s?.prefs) prefs = { ...prefs, ...s.prefs };
   orient();
-  try { if (s?.G?.v === 1) { G = s.G; if (G.scores.reduce((x, y) => x + y, 0) === 4000) G.scores = G.scores.map(x => x - 1000); /* 舊局由 1000 分起，改做由 0 起 */ live = true; drive(); connect(); return; } } catch (e) { console.error(e); clearTimeout(tm); }
-  G = E.create({ min: 3, rounds: 1, full: true }); live = false; render(); openSet(); connect();
+  G = null; try { if (s?.G?.v === 1) { G = s.G; if (G.scores.reduce((x, y) => x + y, 0) === 4000) G.scores = G.scores.map(x => x - 1000); } } catch {} // 舊局由 1000 分起，改做由 0 起
+  G ??= E.create({ min: 3, rounds: 1, full: true }); live = false; try { render(); } catch { G = E.create({ min: 3, rounds: 1, full: true }); render(); }
+  goHome(); connect();
 }
-window.claude?.hot?.snapshot?.(() => live ? { G: guest() ? solo : G, prefs } : {});
+window.claude?.hot?.snapshot?.(() => G ? { G: guest() ? solo : G, prefs } : {});
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }
 </script>
