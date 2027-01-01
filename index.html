@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = '37a6cd55', u = new URL(location.href);
+(() => { const V = 'fb5bbe72', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -18,7 +18,7 @@
 </script>
 <style>
 /* 全頁一個色系，唔分日夜；枱面顏色喺最尾嗰段 style。 */
-:root{--felt:#1b4da6;--deep:#133a82;--red:#d1212b;--ivory:#fbf8ee;--edge:#d8cfb8;--ink:#14213d;--pale:#e8eefb;--w:46px;--m:22px;--d:28px;--e:9px;--side:96px;
+:root{--k:1.5;--felt:#1b4da6;--deep:#133a82;--red:#d1212b;--ivory:#fbf8ee;--edge:#d8cfb8;--ink:#14213d;--pale:#e8eefb;--w:46px;--m:22px;--d:28px;--e:9px;--side:96px;
 --serif:"Noto Serif HK","Noto Serif TC","Noto Serif CJK HK","Songti TC",PMingLiU,serif;--sans:"Noto Sans HK","Noto Sans TC","Noto Sans CJK HK","PingFang HK","Microsoft JhengHei",sans-serif}
 *{box-sizing:border-box;min-width:0}
 i{font-style:normal}
@@ -110,7 +110,7 @@ display:grid;grid-template:auto minmax(0,1fr) auto / var(--side) minmax(0,1fr) v
 #btns .win{background:var(--red);color:#fff;font-size:20px;box-shadow:0 3px 0 #7d0d14}
 #btns .q{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffff90;font-size:16px}
 #btns .t{--s:21px}#btns .grp{display:flex;gap:1px}
-#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 3px;padding:8px 0 4px;min-height:calc(var(--w)*1.46 + 12px)}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 3px;padding:8px 0 4px;min-height:calc(var(--w)*var(--k) + 12px)}
 #hand .t{--s:var(--w);position:relative;transition:transform .09s}
 #hand .t.dr{margin-left:calc(var(--w)*.28)}
 #hand.go .t:hover,#hand .t.sel{transform:translateY(-9px)}
@@ -231,7 +231,7 @@ body.land{overflow:hidden}
 .land #bar{min-height:46px;flex-wrap:nowrap;gap:8px;justify-content:flex-end}
 .land #msg{flex-wrap:nowrap;overflow-x:auto;font-size:14px;gap:5px;white-space:nowrap}.land #msg .wt{flex:none;font-size:13px;padding:3px 6px 3px 4px}.land #msg .t{--s:22px}
 .land #btns{flex:none;flex-wrap:nowrap;gap:5px}.land #btns button{height:42px;padding:0 13px;font-size:17px}.land #btns .q{font-size:15px;padding:0 10px}
-.land #hand{flex-wrap:nowrap;gap:3px;padding:7px 0 2px;min-height:calc(var(--w)*1.46 + 9px)}.land #hand .t.dr{margin-left:calc(var(--w)*.22)}
+.land #hand{flex-wrap:nowrap;gap:3px;padding:7px 0 2px;min-height:calc(var(--w)*var(--k) + 9px)}.land #hand .t.dr{margin-left:calc(var(--w)*.22)}
 .land .bub{font-size:24px;padding:3px 12px 5px}.land #s2 .bub{top:30px}.land #s0 .bub{bottom:auto;top:-44px;left:30px;margin:0}
 .land dialog{width:min(720px,calc(var(--L) - 20px));max-width:none;max-height:calc(var(--S) - 12px)}
 .rot dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
@@ -260,8 +260,8 @@ h1{background:none;border:0;color:#fff;padding:0 8px 2px 0}
 .t{box-shadow:0 calc(var(--s)*.06) 0 var(--edge),0 calc(var(--s)*.14) 0 var(--back),0 calc(var(--s)*.22) calc(var(--s)*.14) #0005}
 .t.bk{background:linear-gradient(160deg,#5b86f2,var(--back) 45%,#173da3)}
 .fl{gap:3px}.fl .t.own{outline:2px solid #ffe14d;outline-offset:1px;border-radius:3px}
-#hand .t{height:calc(var(--w)*1.49);padding-top:calc(var(--w)*.16);margin:0;background:linear-gradient(var(--back) 0 calc(var(--w)*.1),#c9cedb calc(var(--w)*.1) calc(var(--w)*.13),var(--ivory) calc(var(--w)*.13));box-shadow:0 2px 0 var(--edge),0 4px 7px #0006}
-#hand{min-height:calc(var(--w)*1.49 + 12px)}
+#hand .t{height:calc(var(--w)*var(--k));padding-top:calc(var(--w)*.16);margin:0;background:linear-gradient(var(--back) 0 calc(var(--w)*.1),#c9cedb calc(var(--w)*.1) calc(var(--w)*.13),var(--ivory) calc(var(--w)*.13));box-shadow:0 2px 0 var(--edge),0 4px 7px #0006}
+#hand{min-height:calc(var(--w)*var(--k) + 12px)}
 .who svg{border-color:#fff}.on .who svg{border-color:#ffe14d;box-shadow:none}.on .who b,.on .who span{color:#ffe14d}
 .wind,.wind.z{background:none;color:inherit;font-size:16px;text-shadow:inherit}.wind.z{background:var(--red);color:#fff;font-size:13px;text-shadow:none}
 #core,.land #core{background:none;box-shadow:none;width:88px;height:84px}
@@ -281,7 +281,7 @@ h1{background:none;border:0;color:#fff;padding:0 8px 2px 0}
 .land .who b,.land .who span{font-size:15px}
 .land #core{width:84px;height:56px}.land #core i,.land #core .c0,.land #core .c2{font-size:18px;line-height:20px;height:20px;width:24px}.land #core .c0{bottom:0;left:30px}.land #core .c2{top:0;left:30px}.land #core .c1{right:4px;top:18px}.land #core .c3{left:4px;top:18px}
 .land #s1 .who,.land #s3 .who{gap:6px}
-.land #hand{padding:6px 0 0;min-height:calc(var(--w)*1.49 + 6px)}
+.land #hand{padding:6px 0 0;min-height:calc(var(--w)*var(--k) + 6px)}
 .land #s0{min-height:40px}.land #bar{min-height:44px}
 .land #s0 .bub{top:-40px}
 </style>
@@ -301,10 +301,10 @@ h1{background:none;border:0;color:#fff;padding:0 8px 2px 0}
 .land #s0 .who{position:absolute;left:112px;bottom:8px;z-index:4;--x:0}
 .land #s0 .who div{display:block}.land #s0 .who b,.land #s0 .who span{font-size:14px;line-height:1.3}
 .land #s0 .lay{order:3;flex:none;flex-wrap:nowrap;gap:5px;padding-bottom:2px}.land #s0 .lay:empty{display:none}
-.land #s0 .fl{--m:19px;position:absolute;left:8px;bottom:calc(54px + var(--w)*1.49 + 9px);flex-wrap:nowrap}
+.land #s0 .fl{--m:19px;position:absolute;left:8px;bottom:calc(54px + var(--w)*var(--k) + 9px);flex-wrap:nowrap}
 .land #s0 .lay:not(:has(.meld)){display:contents}
-.land #s0 .bub{top:auto;left:50%;margin-left:-40px;bottom:calc(64px + var(--w)*1.5)}
-.land #hand{flex:none;gap:1px;padding:5px 0 0;min-height:calc(var(--w)*1.49 + 5px)}
+.land #s0 .bub{top:auto;left:50%;margin-left:-40px;bottom:calc(64px + var(--w)*var(--k))}
+.land #hand{flex:none;gap:1px;padding:5px 0 0;min-height:calc(var(--w)*var(--k) + 5px)}
 .land #bar{position:absolute;z-index:4;bottom:4px;height:44px;min-height:0;left:205px;right:74px;justify-content:flex-end}
 body.land:not(:has(#btns button)) #bar{right:196px}body.land:not(.rot):not(:has(#btns button)) #bar{right:136px}
 .land #btns{gap:6px}.land #btns button{height:42px;min-width:50px;box-shadow:0 2px 0 #0006}
@@ -332,6 +332,7 @@ body.land #bar,body.land:not(.rot) #bar,body.land:not(:has(#btns button)) #bar,b
 <style>
 </style>
 <style>#pause{position:absolute;z-index:6;left:50%;top:42%;transform:translate(-50%,-50%);width:min(340px,86%);padding:16px 18px;border-radius:14px;background:#0d2c10f2;color:#fff;text-align:center;box-shadow:0 8px 24px #0008}#pause[hidden],#p-bot[hidden]{display:none}#pause b{display:block;font-size:20px}#pause small{display:block;font-size:14px;margin:4px 0}#p-bot{height:44px;margin-top:8px;padding:0 18px;border:2px solid #fff;border-radius:10px;background:none;color:#fff}</style>
+<style>body.land{--k:1.64}.land #hand .t.dr{margin-left:calc(var(--w)*.14)}</style>
 <script>
 // ===== 港式麻雀 engine：純邏輯，冇 DOM。State G 係 plain JSON，可以直接存檔。 =====
 // 牌編號：0-8 萬、9-17 索、18-26 筒、27-30 東南西北、31 中、32 發、33 白、34-37 梅蘭菊竹、38-41 春夏秋冬
@@ -479,7 +480,7 @@ const E = (() => {
     loss: [[[30.3, 30.3], [12.6, 43.7], [17, 90.8], [25.5, 131.6]], [[64.5, 64.5], [111, 117.3], [51.5, 130.4], [67.7, 148.1]]],
   };
   const HY = { A3: 62, A0: 28, g: .6, pen: 1, uke: .012, aim: 3, foldW: 16, foldS: 2, win: .25, pongK: 1.15, one: .2, guest: .3, half: 9 };
-  const STYLE = [null, { pen: 1.15, claim: 0, greed: .1, risk: .5 }, { pen: 1.1, claim: 0, greed: .12, risk: .2 }, { pen: 1.1, claim: 0, greed: .08, risk: .3 }]; // 三個都係夠番就走；阿 Ben 小心少少，強叔最夠膽
+  const STYLE = [null, { pen: 1.1, claim: 0, greed: .08, risk: 1, hold: .35 }, { pen: 1.1, claim: 0, greed: .3, risk: .15, big: 2.9 }, { pen: 1.1, claim: -.3, greed: 0, risk: .3 }]; // 阿 Ben：唔急住叫、避銃；強叔：博清一色大糊；芳姐：見啱就叫，夠番就走
   const HELP = { pen: 1.15, claim: 0, greed: .5, risk: 1 };
   const cls = t => honor(t) ? 0 : term(t) ? 1 : t % 9 === 1 || t % 9 === 7 ? 2 : 3;
 
@@ -701,11 +702,11 @@ const E = (() => {
     consider('any', planSh(c, need, 'any'), val + (closed ? 1 : 0) + .35 + (noPong && !trip ? .7 : 0), 0);
     for (let s = 0; s < 3; s++) {
       if (P.melds.every(m => suitOf(m.t) === s || honor(m.t))) {
-        consider('f' + s, planSh(c, need, 'f' + s), 3 + val, .15 - (P.min >= 3 ? HY.aim : 0));
-        if (P.melds.every(m => suitOf(m.t) === s)) consider('p' + s, planSh(c, need, 'p' + s), 7, .5);
+        consider('f' + s, planSh(c, need, 'f' + s), 3 + val, .15 - (P.min >= 3 ? HY.aim + (st.f || 0) : 0));
+        if (P.melds.every(m => suitOf(m.t) === s)) consider('p' + s, planSh(c, need, 'p' + s), 7, .5 - (P.min >= 3 ? st.big || 0 : 0));
       }
     }
-    if (noChow) consider('pong', planSh(c, need, 'pong'), 3 + val, .55 - (P.min >= 3 ? (HY.aim) * HY.pongK : 0));
+    if (noChow) consider('pong', planSh(c, need, 'pong'), 3 + val, .55 - (P.min >= 3 ? HY.aim * HY.pongK + (st.p || 0) : 0));
     if (!P.melds.length) { const o = shOrphan(c); if (o <= 3) consider('orph', o, 10, .6); }
     return best;
   }
@@ -738,7 +739,7 @@ const E = (() => {
     const o = claimOptions(G, p); if (!any(o)) return null;
     if (o.win) return { a: 'win' };
     const P = info2(G, p), h = G.hands[p], t = G.last.t, base = evalHand(count(h), P, st).cost;
-    let best = null, lo = base - st.claim;
+    let best = null, lo = base - st.claim - (!P.melds.length && G.wall.length > 55 ? st.hold || 0 : 0);
     const test = (a, mt, use, m) => {
       const h2 = h.slice(); for (const x of use) take(h2, x);
       const P2 = { ...P, melds: [...P.melds, m] };
@@ -869,7 +870,7 @@ window.MJ_WEB = (() => {
 const $ = s => document.querySelector(s);
 const BOTS = ['你', '阿 Ben', '強叔', '芳姐'];
 let NM = BOTS.slice(), FC = [0, 1, 2, 3];      // 每個位嘅名同頭像；連線時會換
-const TRAIT = ['', '小心少少', '夠膽照衝', '手快，鬥快食'];
+const TRAIT = ['', '打得穩陣', '鍾意博大糊', '手快，鬥快食'];
 const QUIP = ['食糊！', 'GG，承讓承讓。', '多謝晒，飲茶我請！', '唔好意思呀，食咗先～', '食咗你隻牌喇，唔好嬲～'];
 
 // ---------- 畫牌 ----------
@@ -881,7 +882,7 @@ const petal = (n, c, x, y, r, mid = '#f2b632') => Array.from({ length: n }, (_, 
 const leaf = (x, y, a, c = Gn, l = 15) => `<path d="M0 0Q${l / 2} -7 ${l} 0Q${l / 2} 7 0 0" fill="${c}" transform="translate(${x} ${y}) rotate(${a})"/>`;
 function face(t) {
   const n = t % 9 + 1;
-  if (t < 9) return txt('一二三四伍六七八九'[t], 30, 34, 33, B) + txt('萬', 30, 72, 37, R);
+  if (t < 9) return txt('一二三四伍六七八九'[t], 30, 33, 37, B) + txt('萬', 30, 74.5, 41, R);
   if (t < 18) return [
     `<path d="M26 44Q14 56 9 74M29 46Q24 60 22 75M33 46Q34 60 35 74" stroke="${Gn}" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="9" cy="72" r="4" fill="${R}"/><circle cx="22" cy="74" r="4" fill="${B}"/><circle cx="35" cy="73" r="4" fill="${R}"/><path d="M40 18Q47 34 38 46Q29 55 20 47Q15 36 27 29Q34 25 32 16Z" fill="${Gn}"/><path d="M36 30Q20 30 11 20Q12 38 26 44Q35 44 36 30" fill="${B}"/><path d="M16 26Q24 33 33 33M19 33Q25 38 32 38" stroke="${IV}" stroke-width="1.6" fill="none"/><circle cx="37" cy="14" r="7.5" fill="${R}"/><path d="M43 11L53 15L43 18Z" fill="#e0a11b"/><circle cx="39.500" cy="12.500" r="1.700" fill="#fff"/><path d="M34 7Q32 2 28 2M37 6Q37 2 35 0" stroke="${Gn}" stroke-width="2.200" fill="none" stroke-linecap="round"/>`,
     stick(30, 22, Gn, 30) + stick(30, 58, B, 30),
@@ -916,7 +917,7 @@ function face(t) {
     petal(6, '#f38bb0', 30, 52, 17), petal(8, '#e5484d', 30, 52, 18), petal(5, '#d9772b', 30, 52, 18, R), petal(6, '#5b9fe0', 30, 52, 17)][i];
   return txt(n4, 14, 24, 24, c) + txt('梅蘭菊竹春夏秋冬'[i], 43, 25, 25, c) + art;
 }
-$('#defs').innerHTML = Array.from({ length: 42 }, (_, t) => `<symbol id="t${t}" viewBox="0 0 60 80">${face(t)}</symbol>`).join('');
+$('#defs').innerHTML = Array.from({ length: 42 }, (_, t) => `<symbol id="t${t}" viewBox="0 0 60 80" preserveAspectRatio="none">${face(t)}</symbol>`).join('');
 const T = (t, cls = '') => `<i class="t ${cls}" role="img" aria-label="${E.name(t)}"><svg aria-hidden="true"><use href="#t${t}"/></svg></i>`;
 const BK = '<i class="t bk"></i>';
 
@@ -1409,10 +1410,10 @@ function orient() { // 決定打橫定打直；直身電話揀咗打橫就成張
 }
 function fit() {
   const tb = $('#table'), W = tb.clientWidth, H = tb.clientHeight, css = tb.style, land = body.classList.contains('land'), nar = W < 600 && !land;
-  const w = land ? Math.min(66, (W - 28) / 14.3, H * .155) : nar ? Math.min(52, (W - 32) / 7.1) : Math.min(74, (W - 60) / 14.3, H * .1);
+  const w = land ? Math.min(72, (W - 23) / 14.14, H * .163) : nar ? Math.min(56, (W - 32) / 7.1) : W < 820 && H > W ? Math.min(78, (W - 40) / 7.2, H * .085) : Math.min(104, (W - 64) / 14.3, H * .14);
   const m = land ? Math.max(15, Math.min(26, W / 35, H / 16)) : Math.max(16, Math.min(28, W / (nar ? 21 : 36), H / 24));
   const side = land ? Math.max(76, m * 3 + 10) : Math.max(nar ? 56 : 84, m * 3 + 6);
-  css.setProperty('--w', w + 'px'); css.setProperty('--m', m + 'px'); css.setProperty('--side', side + 'px');
+  css.setProperty('--w', w + 'px'); css.setProperty('--k', land ? Math.max(1.48, Math.min(1.64, H * .235 / w)) : 1.5); css.setProperty('--m', m + 'px'); css.setProperty('--side', side + 'px');
   const mw = $('#mid').clientWidth, mh = $('#mid').clientHeight - 4, core = nar ? 84 : 102;
   const lay = (land ? [[10, 4, 2, 6], [12, 5, 2, 5], [12, 4, 2, 6], [14, 6, 2, 4]] : [[10, 5, 3, 5], [14, 6, 2, 4], [12, 5, 3, 5], [10, 4, 3, 6], [12, 4, 2, 6]])
     .map(([cw, cs, rw, rs]) => ({ cw, cs, rw, rs, d: land ? Math.min(46, (mw - 14 - cw - 2 * cs) / (cw + 2 * cs), (mh - 60) / (2 * rw * 1.5), mh / (rs * 1.48)) : Math.min(48, (mw - core) / (2 * cs + .4), mw / (cw + .6), mh / ((2 * rw + rs) * 1.5 + .5)) })).sort((a, b) => b.d - a.d)[0];
