@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = 'a8a5fd0c', u = new URL(location.href);
+(() => { const V = 'ed2382ca', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -776,59 +776,85 @@ const E = (() => {
 
 </script>
 <script>
-// 獨立網頁版：用 PeerJS（WebRTC）扮返 room，兩部機直接連線。房主用房間 ID 做地址，朋友打 ID 或者撳 #r 連結入嚟。
+// 獨立網頁版嘅 room：兩條路一齊行，邊條通用邊條。
+//  1. PeerJS（WebRTC）兩部機直接駁  2. 公共 MQTT broker 中轉（WebSocket），NAT／防火牆擋住 P2P 都通
+// 每次都係傳完整狀態，q 係時間序號，兩條路重複或者遲到嘅舊狀態會自動掉咗。
 window.MJ_WEB = (() => {
-  const OPT = {}, PRE = 'hkmj-room-';
+  const OPT = {}, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], PRE = 'hkmj-room-', TTL = 14000;
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-  function open(table, isHost) {
-    const code = !isHost; let closed = false;
-    const me = code ? 'g' + rnd() : 'host', seen = new Map(), conns = new Map(), subs = [], stat = { s: 'wait' };
-    let mine = {}, peer, q = 0, up = null;
-    const peers = () => [{ peer: me, sameTab: true, isMe: true, kind: 'viewer', presence: mine }, ...[...seen].map(([k, v]) => ({ peer: k, sameTab: false, isMe: false, kind: 'viewer', presence: v.p }))];
-    const fire = () => { if (q) return; q = 1; setTimeout(() => { q = 0; for (const f of subs) f({ peers: peers() }); }, 0); };
-    const tx = c => { try { if (c.open) c.send(JSON.stringify({ id: me, p: mine })); } catch {} };
+  const mine = () => { try { let i = sessionStorage.getItem('hkmj-id'); if (!i) sessionStorage.setItem('hkmj-id', i = 'g' + rnd()); return i; } catch { return 'g' + rnd(); } }; // refresh 完仲係同一個人
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const pkt = (h, body) => { let n = body.length; const l = []; do { let b = n & 127; n >>= 7; if (n) b |= 128; l.push(b); } while (n); const o = new Uint8Array(1 + l.length + body.length); o[0] = h; o.set(l, 1); o.set(body, 1 + l.length); return o; };
+  function broker(url, sub, pub, on) { // 最細嘅 MQTT 3.1.1 client：CONNECT、SUBSCRIBE、PUBLISH（QoS 0）、PING
+    let ws, up = false, dead = false, wait = 1500, ping;
+    const go = () => {
+      if (dead) return; let buf = new Uint8Array(0);
+      try { ws = new WebSocket(url, 'mqtt'); } catch { return; } const me = ws; ws.binaryType = 'arraybuffer';
+      ws.onopen = () => ws.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('hkmj' + rnd())]));
+      ws.onmessage = e => {
+        const a = new Uint8Array(e.data), nb = new Uint8Array(buf.length + a.length); nb.set(buf); nb.set(a, buf.length); buf = nb;
+        for (;;) {
+          let n = 0, i = 1, m = 1, b; do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * m; m *= 128; } while (b & 128 && i < 5);
+          if (n > 65536) { me.close(); return; } if (buf.length < i + n) return;
+          const t = buf[0] >> 4, d = buf.slice(i, i + n); buf = buf.slice(i + n);
+          if (t === 2) { if (d[1]) { me.close(); return; } me.send(pkt(0x82, [0, 1, ...str(sub), 0])); }
+          else if (t === 9) { up = true; wait = 1500; on.up(); }
+          else if (t === 3) on.data(dec.decode(d.slice(2 + d[0] * 256 + d[1])));
+        }
+      };
+      ws.onclose = () => { up = false; clearInterval(ping); if (!dead) { setTimeout(go, wait); wait = Math.min(20000, wait * 2); } };
+      ping = setInterval(() => { if (me.readyState === 1) me.send(pkt(0xC0, [])); }, 20000);
+    };
+    go();
+    return { get up() { return up; }, send: s => { if (up && ws.readyState === 1) ws.send(pkt(0x30, [...str(pub), ...enc.encode(s)])); }, close: () => { dead = true; clearInterval(ping); ws?.close(); } };
+  }
+  function open(room, isHost) {
+    const me = isHost ? 'host' : mine(), seen = new Map(), conns = new Set(), subs = [], stat = { s: 'wait' }, t0 = Date.now();
+    let state = {}, q = Date.now(), peer, dir = null, timer = 0, closed = false;
+    const peers = () => [{ peer: me, sameTab: true, isMe: true, kind: 'viewer', presence: state }, ...[...seen].map(([k, v]) => ({ peer: k, sameTab: false, isMe: false, kind: 'viewer', presence: v.p }))];
+    const fire = () => { if (timer) return; timer = 1; setTimeout(() => { timer = 0; for (const f of [...subs]) f({ peers: peers() }); }, 0); };
     const status = s => { if (stat.s !== s) { stat.s = s; fire(); } };
-    function wire(c) {
-      c.on('open', () => { conns.set(c, Date.now()); status('ok'); tx(c); });
-      c.on('data', d => {
-        conns.set(c, Date.now());
-        if (typeof d !== 'string' || d.length > 20000) return;
-        let m; try { m = JSON.parse(d); } catch { return; }
-        if (!m || typeof m.id !== 'string' || typeof m.p !== 'object' || !m.p || m.id === me || (code && m.id !== 'host')) return;
-        const s = JSON.stringify(m.p), old = seen.get(m.id);
-        if (old && old.s === s) { old.c = c; return; }
-        seen.set(m.id, { p: m.p, s, c }); fire();
-      });
-      const drop = () => { conns.delete(c); for (const [k, v] of seen) if (v.c === c) seen.delete(k); if (up === c) up = null; if (code) status('wait'); fire(); };
-      c.on('close', drop); c.on('error', drop); c.drop = drop;
+    const out = m => { const s = JSON.stringify(m); for (const c of conns) if (c.open) try { c.send(s); } catch {} for (const b of hubs) b.send(s); };
+    const tx = hi => out({ id: me, q, p: state, ...(hi ? { hi: 1 } : {}) });
+    function rx(d) {
+      if (closed || typeof d !== 'string' || d.length > 20000) return;
+      let m; try { m = JSON.parse(d); } catch { return; }
+      if (!m || typeof m.id !== 'string' || m.id === me || (isHost ? !/^g[a-z0-9]{6,20}$/.test(m.id) : m.id !== 'host')) return;
+      if (m.bye) { if (seen.delete(m.id)) fire(); return; }
+      if (typeof m.p !== 'object' || !m.p || typeof m.q !== 'number') return;
+      const o = seen.get(m.id); if (m.hi || !o) tx();
+      if (!o && seen.size >= 12) return;
+      if (o) { o.t = Date.now(); if (m.q <= o.q) return; }
+      seen.set(m.id, { p: m.p, q: m.q, t: Date.now() }); if (!isHost) status('ok'); fire();
     }
-    function dial() { if (!code || up || !peer?.open) return; up = peer.connect(PRE + table, { reliable: true }); up.t = Date.now(); wire(up); }
+    const topic = 'hkmj/v1/' + room + '/', hubs = [];
+    for (const u of BROKERS) hubs.push(broker(u, topic + (isHost ? 'g' : 'h'), topic + (isHost ? 'h' : 'g'), { up: () => { if (isHost) status('ok'); tx(1); }, data: rx }));
+    function wire(c) {
+      c.on('open', () => { conns.add(c); tx(1); }); c.on('data', rx);
+      const drop = () => { conns.delete(c); if (dir === c) dir = null; }; c.on('close', drop); c.on('error', drop);
+    }
+    function dial() { if (isHost || dir || closed || !peer?.open) return; dir = peer.connect(PRE + room, { reliable: true }); if (dir) { dir.t = Date.now(); wire(dir); } }
     function boot() {
-      peer = code ? new Peer(OPT) : new Peer(PRE + table, OPT);
-      const mineP = peer;
-      peer.on('open', () => { if (!code) status('ok'); dial(); });
-      peer.on('connection', c => { if (!code) wire(c); });
-      peer.on('disconnected', () => { setTimeout(() => { if (peer === mineP && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch {} }, 2000); });
-      peer.on('error', e => {
-        if (closed) return;
-        if (e.type === 'peer-unavailable') { up = null; status('nohost'); }       // 開枱嗰個未上線，陣間再試
-        else if (e.type === 'unavailable-id' || peer.destroyed) { status('busy'); try { mineP.destroy(); } catch {} setTimeout(() => closed || boot(), 3000); }
-        else if (e.type === 'browser-incompatible') status('bad');
-        else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') status('net');
-      });
+      try { peer = isHost ? new Peer(PRE + room, OPT) : new Peer(OPT); } catch { return; } const p = peer;
+      p.on('open', () => { if (isHost) status('ok'); dial(); }); p.on('connection', c => { if (isHost) wire(c); });
+      p.on('disconnected', () => setTimeout(() => { if (peer === p && !p.destroyed && p.disconnected) try { p.reconnect(); } catch {} }, 2000));
+      p.on('error', e => { if (e.type === 'peer-unavailable') dir = null; else if (e.type === 'unavailable-id' || p.destroyed) { try { p.destroy(); } catch {} setTimeout(() => closed || boot(), 4000); } });
     }
     boot();
-    const beat = setInterval(() => { // 心跳：電話熄 mon 之後先知斷咗線
-      const now = Date.now();
-      for (const [c, t] of [...conns]) { if (now - t > 14000) { try { c.close(); } catch {} c.drop(); } else tx(c); }
-      if (up && !up.open && now - up.t > 12000) { try { up.close(); } catch {} up = null; if (stat.s !== 'nohost') status('fail'); }
-      dial();
-    }, 4000);
+    const beat = setInterval(() => {
+      const now = Date.now(); let gone = false;
+      for (const [k, v] of seen) if (now - v.t > TTL) { seen.delete(k); gone = true; }
+      if (gone) fire(); tx(!isHost && !seen.size);
+      if (dir && !dir.open && now - dir.t > 12000) { try { dir.close(); } catch {} dir = null; } dial();
+      const line = hubs.some(b => b.up) || peer?.open;
+      if (isHost ? !line && now - t0 > 8000 : !seen.size && now - t0 > 8000) status(line ? 'nohost' : 'net'); else if (isHost && line) status('ok');
+    }, 3000);
     return {
       stat, peers,
-      presence: async patch => { mine = { ...mine, ...patch }; for (const k in mine) if (mine[k] == null) delete mine[k]; for (const c of conns.keys()) tx(c); fire(); },
+      presence: async patch => { state = { ...state, ...patch }; for (const k in state) if (state[k] == null) delete state[k]; q = Math.max(q + 1, Date.now()); tx(); fire(); },
       onPeers: f => { subs.push(f); fire(); return () => subs.splice(subs.indexOf(f), 1); },
-      close: () => { closed = true; setTimeout(() => { clearInterval(beat); try { peer.destroy(); } catch {} }, 300); },
+      close: () => { out({ id: me, bye: 1 }); closed = true; setTimeout(() => { clearInterval(beat); for (const b of hubs) b.close(); try { peer.destroy(); } catch {} }, 300); },
     };
   }
   return { open };
@@ -1333,7 +1359,7 @@ function drawHome(fresh) {
   if (!room) return;
   const ls = h ? [net.name, ...inRoom().map(p => net.g[p].nm)] : (net.hosts.find(x => x.peer === net.to)?.presence.ls ?? []).slice(0, 4).map(clean);
   $('#h-title').textContent = h ? '等朋友入嚟' : net.to ? `${ls[0] || '房主'}間房` : '入緊房';
-  $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : net.slow || st === 'nohost' ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '搵緊間房…');
+  $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : (WEB ? st === 'nohost' : net.slow) ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '駁緊線…');
   put($('#h-seats'), [0, 1, 2, 3].map(i => `<li class="${ls[i] ? 'in' : ''}">${ls[i] ? faceOf(i ? 4 : 0, 'win') : '<i></i>'}<b>${ls[i] || '等緊…'}</b>${ls[i] && !i ? '<small>房主</small>' : ''}</li>`).join(''));
   $('#copy').hidden = !(WEB && ready); $('#h-link').textContent = WEB && ready ? location.origin + location.pathname + '#r' + net.code : ''; $('#h-start').hidden = $('#h-rule').hidden = !h; $('#h-start').disabled = !n; $('#h-rule').textContent = `規則：${['雞糊', '1番', '', '3番起糊'][G.cfg.min]}，${G.cfg.rounds === 4 ? '四圈' : '一圈'}，限時 ${limit()} 秒`;
   $('#net-how').hidden = !!WEB || !h;
