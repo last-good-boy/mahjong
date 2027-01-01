@@ -179,7 +179,7 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 <h2 id="net-h">同朋友一齊玩</h2>
 <p id="net-t" aria-live="polite"></p>
 <button type="button" id="copy" hidden>邀請朋友</button>
-<label id="net-nick">你個名 <input id="nick" maxlength="8" autocomplete="off" placeholder="唔填都得"></label>
+<label id="net-nick">你個名 <input id="nick" maxlength="8" autocomplete="off" placeholder="最多 8 個字"></label>
 <div id="net-how"><p>呢個係 Claude 版：朋友要你撳 Share 用 <b>email</b> 邀請，再用嗰個 email 登入，先會自動入座。公開 link 連唔到。</p></div>
 <div class="acts" id="net-b"></div></div></dialog>
 
@@ -313,6 +313,7 @@ body.land #bar,body.land:not(.rot) #bar,body.land:not(:has(#btns button)) #bar,b
 <style>
 #copy{width:100%;height:52px;border:0;border-radius:10px;background:var(--felt);color:#fff;font-size:19px;margin:6px 0}#net-nick{display:flex;align-items:center;gap:12px;font-weight:700;margin:10px 0}#nick{flex:1;height:46px;font:16px var(--sans);padding:0 12px;border:2px solid var(--ink);border-radius:10px;color:var(--ink);background:#fff}#copy[hidden],#net-nick[hidden]{display:none}#net-how p{font-size:15px}
 </style>
+<style>/* 問名嗰格打直顯示，方便打字 */.rot dialog.up{transform:translate(-50%,-50%);top:30%;width:calc(var(--S) - 24px);max-height:none}</style>
 <script>
 // ===== 港式麻雀 engine：純邏輯，冇 DOM。State G 係 plain JSON，可以直接存檔。 =====
 // 牌編號：0-8 萬、9-17 索、18-26 筒、27-30 東南西北、31 中、32 發、33 白、34-37 梅蘭菊竹、38-41 春夏秋冬
@@ -1233,7 +1234,7 @@ function onRoom({ peers }) {
     if (net.lost !== !h) { net.lost = !h; if (live) bar(); }
     if (h?.presence.st?.[net.me]) takeView(h); else net.full = !!h && Object.keys(h.presence.st ?? {}).length >= 3;
   }
-  else if (net.hosts.length && !net.no) return join(net.hosts[0].presence.rm); // 有人開咗房就自動入座
+  else if (net.hosts.length && !net.no && !net.ask) return join(net.hosts[0].presence.rm); // 有人開咗房就自動入座
   if (WEB && hosting() && !net.up && net.room.stat.s === 'ok') { net.up = true; publish(); }
   if ($('#dlg-net').open) drawNet();
 }
@@ -1271,10 +1272,12 @@ async function connect() { // 開頁：有房就接返落去
   const inv = /^#r(\d{6})$/.exec(location.hash)?.[1], back = remembered();
   if (G?.net) { net.code = String(G.net); net.name = clean(prefs.nick) || '房主'; net.role = 'h'; if (await openRoom()) publish(); else net.role = null; return; }
   if (back) return join(back);
-  if (inv) { join(inv); $('#dlg-set').close(); openNet(); return; }
+  if (inv) { $('#dlg-set').close(); join(inv); if (!net.ask) openNet(); return; }
   if (!WEB) await openRoom();
 }
 async function join(code) {
+  if (!clean(prefs.nick)) { if (net.ask !== code) { net.ask = code; $('#dlg-set').close(); $('#dlg-end').close(); clearTimeout(tm); openNet(); $('#nick').focus(); } return; } // 未有名就問咗先
+  net.ask = null;
   if (live && !guest()) solo = G; clearTimeout(tm);
   Object.assign(net, { role: 'g', code, to: null, n: -1, sent: false, lost: true }); remember(code);
   if (!await openRoom()) { net.role = null; remember(null); live = !!solo; if (solo) drive(); return; }
@@ -1302,12 +1305,22 @@ function drawNet() {
     : playing ? (net.lost && guest() ? '房主離咗線，等緊佢返嚟。' : `連緊線：${NM.filter((n, p) => FC[p] === 4).join('、') || '等緊朋友返嚟'}`)
     : ready ? (WEB ? '開咗房！send 條 link 俾朋友，佢一撳就自動入座開波。唔好閂呢頁。' : '開咗房！朋友一打開呢個遊戲就自動入座開波。唔好閂呢頁。') : hosting() ? '開緊房…'
     : net.full ? '間房滿咗。' : net.slow || st === 'nohost' ? '房主仲未上線。唔使走，佢一開房你就會自動入座。' : '入緊座…';
+  $('#dlg-net').classList.toggle('up', !!net.ask);
+  if (net.ask) {
+    $('#net-t').textContent = '你叫咩名？打完就入座。'; $('#copy').hidden = $('#net-how').hidden = true; $('#net-nick').hidden = false;
+    put($('#net-b'), '<button class="go" id="n-in">入座</button>'); $('#n-in').onclick = enter; return;
+  }
   $('#net-t').textContent = t; $('#copy').hidden = !(WEB && ready); $('#net-how').hidden = !!WEB || playing || !(net.off || hosting()); $('#net-nick').hidden = net.off;
   put($('#net-b'), (net.role ? `<button id="n-leave">${playing ? '離開' : '取消'}</button>` : '') + '<button data-close>閂咗佢</button>');
   if ($('#n-leave')) $('#n-leave').onclick = leave;
 }
 function openNet() { $('#nick').value = prefs.nick || ''; net.peek = true; drawNet(); show($('#dlg-net')); }
-$('#nick').onchange = () => { // 改名即刻生效
+function enter() {
+  const nm = clean($('#nick').value); if (!nm) { $('#net-t').textContent = '打返個名先，等大家知你係邊個。'; $('#nick').focus(); return; }
+  prefs.nick = nm; save(); const c = net.ask; net.ask = null; join(c);
+}
+$('#nick').onkeydown = e => { if (e.key === 'Enter' && net.ask) { e.preventDefault(); enter(); } };
+$('#nick').onchange = () => { if (net.ask) return; // 改名即刻生效
   prefs.nick = clean($('#nick').value); save();
   if (hosting()) { net.name = prefs.nick || '房主'; publish(); } else if (guest()) net.room?.presence({ nm: prefs.nick }).catch(() => {});
 };
@@ -1317,7 +1330,7 @@ $('#copy').onclick = async () => {
   try { await navigator.clipboard.writeText(url); done('抄咗喇'); } catch { done('抄唔到'); }
 };
 $('#btn-net').onclick = () => { if (!net.role) { net.no = false; if (net.hosts.length) join(net.hosts[0].presence.rm); else host(); } openNet(); $('#dlg-set').close(); };
-$('#dlg-net').addEventListener('close', () => { net.peek = false; clearTimeout(net.wait); if (!live && !guest()) { live = true; drive(); } else if (hosting() && !G.net) { live = true; drive(); } });
+$('#dlg-net').addEventListener('close', () => { net.peek = false; clearTimeout(net.wait); if (net.ask) { net.ask = null; net.no = true; if (live) return drive(); } if (!live && !guest()) { live = true; drive(); } else if (hosting() && !G.net) { live = true; drive(); } });
 
 // ---------- 大細 ----------
 const body = document.body, root = document.documentElement;
