@@ -8,6 +8,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
+<script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
+(() => { const V = '9bebd44c', u = new URL(location.href);
+  if (!/^https/.test(u.protocol)) return;
+  fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
+    t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
+    u.searchParams.set('v', t); location.replace(u.href);
+  }).catch(() => {}); })();
+</script>
 <style>
 /* 全頁一個色系，唔分日夜；枱面顏色喺最尾嗰段 style。 */
 :root{--felt:#1b4da6;--deep:#133a82;--red:#d1212b;--ivory:#fbf8ee;--edge:#d8cfb8;--ink:#14213d;--pale:#e8eefb;--w:46px;--m:22px;--d:28px;--e:9px;--side:96px;
