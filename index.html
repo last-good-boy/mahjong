@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = '5a77f717', u = new URL(location.href);
+(() => { const V = '37a6cd55', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -178,7 +178,7 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 <fieldset><legend>起糊</legend><div class="seg"><label><input type="radio" name="min" value="0" id="min0"><span>雞糊</span></label><label><input type="radio" name="min" value="1" id="min1"><span>1番</span></label><label><input type="radio" name="min" value="3" id="min3" checked><span>3番</span></label></div></fieldset>
 <fieldset><legend>打幾耐</legend><div class="seg"><label><input type="radio" name="rounds" value="1" id="r1" checked><span>一圈</span></label><label><input type="radio" name="rounds" value="4" id="r4"><span>四圈</span></label></div></fieldset>
 <fieldset><legend>出銃</legend><div class="seg"><label><input type="radio" name="full" value="1" id="full1" checked><span>全銃</span></label><label><input type="radio" name="full" value="0" id="full0"><span>半銃</span></label></div></fieldset>
-<fieldset id="f-limit"><legend>每步限時</legend><div class="sl"><input type="range" name="limit" id="limit" min="10" max="60" step="5" value="10" aria-label="每步限時（秒）"><output id="lim-out" for="limit">10秒</output></div></fieldset>
+<fieldset id="f-limit"><legend>每步限時</legend><div class="sl"><input type="range" name="limit" id="limit" min="5" max="60" step="5" value="30" aria-label="每步限時（秒）"><output id="lim-out" for="limit">30秒</output></div></fieldset>
 <fieldset><legend>Bot 速度</legend><div class="seg"><label><input type="radio" name="speed" value="0" id="sp0"><span>慢</span></label><label><input type="radio" name="speed" value="1" id="sp1" checked><span>正常</span></label><label><input type="radio" name="speed" value="2" id="sp2"><span>快</span></label></div></fieldset>
 <fieldset><legend>聲音</legend><div class="seg"><label><input type="radio" name="sound" value="1" id="snd1" checked><span>開</span></label><label><input type="radio" name="sound" value="0" id="snd0"><span>熄</span></label></div></fieldset>
 <p id="set-note" hidden>起糊、圈數、出銃要開新枱先轉到；其他即刻生效。</p>
@@ -1093,8 +1093,8 @@ function finishClaim() {
   drive();
 }
 // ---------- 限時：房主話事。夠鐘就自動過／打走摸嗰隻；食得糊就幫你食 ----------
-const limit = () => G?.cfg.limit === 0 ? 60 : Math.min(60, Math.max(10, G?.cfg.limit ?? 10));
-const showLimit = () => { const r = $('#limit'); $('#lim-out').textContent = r.value + '秒'; r.style.setProperty('--p', (r.value - 10) * 2 + '%'); };
+const limit = () => Math.min(60, Math.max(5, +G?.cfg.sec || 30));
+const showLimit = () => { const r = $('#limit'); $('#lim-out').textContent = r.value + '秒'; r.style.setProperty('--p', (r.value - 5) / 55 * 100 + '%'); };
 const clock = { key: '', left: 0, other: 0, last: Date.now() };
 const myCall = () => live && !net.sent && !held() && G.phase === 'claim' && pend && E.any(pend.mine) && !(0 in pend.dec);
 const auto = o => { const a = [...G.hands[G.turn], ...(G.drawn != null ? [G.drawn] : [])]; return o.win ? { a: 'win' } : { a: 'discard', t: a[a.length - 1] }; };
@@ -1181,13 +1181,13 @@ $('#limit').addEventListener('input', showLimit);
 for (const ev of ['pointerdown', 'pointermove']) $('#limit').addEventListener(ev, e => { // 成版轉咗 90 度嗰陣，自己計手指位置
   if (!document.body.classList.contains('rot') || (ev === 'pointermove' && !e.buttons)) return;
   const r = e.target, b = r.getBoundingClientRect(); if (ev === 'pointerdown') { e.preventDefault(); r.setPointerCapture(e.pointerId); }
-  r.value = 10 + Math.max(0, Math.min(1, (e.clientY - b.top - 15) / (b.height - 30))) * 50; showLimit();
+  r.value = 5 + Math.max(0, Math.min(1, (e.clientY - b.top - 15) / (b.height - 30))) * 55; showLimit();
 });
 $('#limit').addEventListener('pointerup', e => { if (document.body.classList.contains('rot')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
 $('#limit').addEventListener('touchstart', e => { if (document.body.classList.contains('rot')) e.preventDefault(); }, { passive: false });
-$('#f').addEventListener('change', e => { const f = $('#f'); prefs = { ...prefs, speed: +f.speed.value, sound: f.sound.value === '1' }; if (!guest()) G.cfg.limit = +f.limit.value; if (live) { save(); publish(); } });
+$('#f').addEventListener('change', e => { const f = $('#f'); prefs = { ...prefs, speed: +f.speed.value, sound: f.sound.value === '1' }; if (!guest()) G.cfg.sec = +f.limit.value; if (live) { save(); publish(); } });
 $('#f').addEventListener('submit', e => {
-  e.preventDefault(); const waitRoom = hosting() && !G.net; const f = $('#f'), cfg = { min: +f.min.value, rounds: +f.rounds.value, full: f.full.value === '1', limit: +f.limit.value };
+  e.preventDefault(); const waitRoom = hosting() && !G.net; const f = $('#f'), cfg = { min: +f.min.value, rounds: +f.rounds.value, full: f.full.value === '1', sec: +f.limit.value };
   { const { net: on, seatNm, seatId, outs } = G ?? {}; G = E.create(cfg); if (on) Object.assign(G, { net: on, seatNm, seatId, outs }); } if (waitRoom) { G.wait = net.code; $('#dlg-set').close(); save(); drawHome(); return; } live = true; hide(); clack(); drive();
 });
 function nextHand() { if (G.phase !== 'end') return; $('#dlg-end').close(); if (guest()) return send({ a: 'next' }); E.next(G); drive(); }
@@ -1355,11 +1355,12 @@ function leave() {
   if (was === 'g') { G = solo ?? E.create({ min: 3, rounds: 1, full: true }); solo = null; } else if (G.net) G = E.create(G.cfg); delete G.net; delete G.wait;
   goHome(); save();
 }
+const goText = () => { const nm = clean($('#nick').value); $('#h-go').textContent = net.ask === 'rename' ? '改好' : (nm ? `用「${nm}」` : '') + (net.ask === 'host' ? '開房' : '入房'); }; $('#nick').addEventListener('input', goText); // 有舊名就一撳即用
 const netBad = () => net.off ? '呢度連唔到線。用公開 link 入嚟係唔得㗎：要房主用 email 邀請你，再用嗰個 email 登入 Claude。' : ({ bad: '呢個瀏覽器唔支援連線，用 Chrome 或者 Safari 試下。', net: '上唔到網，再試緊…', fail: '搵到間房，但係兩部機駁唔通。試下其中一個轉用 Wi-Fi 或者 4G／5G。', busy: '你可能開咗兩個同樣嘅頁，閂咗舊嗰個；再試緊…' }[WEB && net.room?.stat.s] ?? '');
 function drawHome(fresh) {
   const st = WEB && net.room?.stat.s, room = !!net.role && !net.ask, h = hosting(), ready = h && !!net.room && (!WEB || st === 'ok'), n = inRoom().length;
   $('#h-menu').hidden = !!net.ask || room; $('#h-ask').hidden = !net.ask; $('#h-room').hidden = !room;
-  if (fresh && net.ask) { $('#nick').value = prefs.nick || ''; $('#h-go').textContent = net.ask === 'host' ? '開房' : net.ask === 'rename' ? '改好' : '入房'; $('#h-back').textContent = net.ask === 'rename' ? '取消' : '返主頁'; $('#nick').select(); $('#nick').focus({ preventScroll: true }); }
+  if (fresh && net.ask) { $('#nick').value = prefs.nick || ''; goText(); $('#h-ask h2').textContent = clean(prefs.nick) && net.ask !== 'rename' ? '又見面喇' : '你叫咩名？'; $('#h-back').textContent = net.ask === 'rename' ? '取消' : '返主頁'; if (!clean(prefs.nick) || net.ask === 'rename') { $('#nick').select(); $('#nick').focus({ preventScroll: true }); } }
   if (!net.ask && !room) {
     const o = net.hosts.find(() => net.no); $('#h-cont').hidden = !(G && G.acts > 0 && G.phase !== 'over' && !G.net); $('#h-join').hidden = !o; if (o) $('#h-join').textContent = `入${clean(o.presence.nm) || '朋友'}間房`;
     $('#h-msg').textContent = net.off ? netBad() : '';
