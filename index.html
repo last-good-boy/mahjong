@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = '000b9b8f', u = new URL(location.href);
+(() => { const V = '2a8f7a1f', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -159,7 +159,7 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 </style>
 <style>
 #home{position:fixed;inset:0;z-index:20;overflow:auto;display:grid;place-items:center;padding:24px 16px;color:#fff;background:radial-gradient(ellipse at 50% 30%,#8fca1f,#4b9a22 38%,#27751f 72%,#1b5a20);text-shadow:0 1px 2px #0008}#home[hidden],#home [hidden]{display:none!important}
-#home>div{width:min(420px,100%)}#home h2{font:900 clamp(40px,12vw,58px)/1.1 var(--serif);margin:0 0 24px;text-align:center}#h-room h2{font-size:34px;margin:0 0 6px}#home p{margin:0 0 14px;text-align:center}#home p:empty{display:none}#h-link{font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#home>div{width:min(420px,100%)}#home h2{font:900 clamp(40px,12vw,58px)/1.1 var(--serif);margin:0 0 24px;text-align:center}#h-room h2{font-size:34px;margin:0 0 6px}#home p{margin:0 0 14px;text-align:center}#home p:empty{display:none}#h-line{font-size:13px;opacity:.85;margin-top:10px!important}#h-link{font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 #home button{display:block;width:100%;min-height:54px;margin:10px 0;padding:8px 14px;border:2px solid #fff;border-radius:12px;background:#0003;color:#fff;font-size:19px}#home button.go{background:var(--red);border-color:var(--red);font-size:21px;min-height:60px}#home button.wh{background:#fff;color:var(--ink)}#home button:disabled{opacity:.45;cursor:default}
 #nick{display:block;width:100%;height:58px;font:700 22px var(--sans);text-align:center;border:0;border-radius:12px;color:var(--ink);background:#fff}#nick::placeholder{font-weight:400;font-size:17px;color:#5b6678}
 #h-seats{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;line-height:1.3}#h-seats svg,#h-seats i{display:block;width:62px;height:62px;border-radius:50%;margin:0 auto 6px;border:3px solid #fff}#h-seats i{border-style:dashed;opacity:.6}#h-seats b{display:block;font-size:15px;overflow-wrap:anywhere}#h-seats small{font-size:13px}#h-seats li:not(.in){opacity:.8}
@@ -168,7 +168,7 @@ dialog :focus-visible{outline:3px solid var(--felt);outline-offset:2px;box-shado
 <section id="home" aria-label="主頁"><div>
 <div id="h-menu"><h2>港式麻雀</h2><button class="go" id="h-friend">同朋友玩</button><button class="go" id="h-join" hidden></button><button class="wh" id="h-solo">自己同 bot 玩</button><button id="h-cont" hidden>繼續上次嗰局</button><button id="h-rules">番數表</button><p id="h-msg"></p></div>
 <form id="h-ask" hidden><h2>你叫咩名？</h2><input id="nick" maxlength="8" autocomplete="off" aria-label="你個名" placeholder="最多 8 個字"><button class="go" id="h-go">入房</button><button type="button" id="h-back">返主頁</button></form>
-<div id="h-room" hidden><h2 id="h-title"></h2><p id="h-t" aria-live="polite"></p><ul id="h-seats"></ul><button class="wh" id="copy" hidden>邀請朋友</button><p id="h-link"></p><button class="go" id="h-start">開始打</button><p id="net-how">朋友要你撳 Share 用 email 邀請，再用嗰個 email 登入 Claude 先入到。</p><div class="pair"><button id="h-rule"></button><button id="h-name">改名</button><button id="h-leave">離開</button></div></div>
+<div id="h-room" hidden><h2 id="h-title"></h2><p id="h-t" aria-live="polite"></p><ul id="h-seats"></ul><button class="wh" id="copy" hidden>邀請朋友</button><p id="h-link"></p><button class="go" id="h-start">開始打</button><p id="net-how">朋友要你撳 Share 用 email 邀請，再用嗰個 email 登入 Claude 先入到。</p><div class="pair"><button id="h-rule"></button><button id="h-name">改名</button><button id="h-leave">離開</button></div><p id="h-line"></p></div>
 </div></section>
 <dialog id="dlg-set" aria-labelledby="set-h"><div>
 <h2 id="set-h">開枱</h2><div class="cast" id="cast"></div>
@@ -780,7 +780,7 @@ const E = (() => {
 //  1. PeerJS（WebRTC）兩部機直接駁  2. 公共 MQTT broker 中轉（WebSocket），NAT／防火牆擋住 P2P 都通
 // 每次都係傳完整狀態，q 係時間序號，兩條路重複或者遲到嘅舊狀態會自動掉咗。
 window.MJ_WEB = (() => {
-  const OPT = {}, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], PRE = 'hkmj-room-', TTL = 14000;
+  const OPT = {}, BROKERS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], PRE = 'hkmj-room-', TTL = 14000;
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   const mine = () => { try { let i = sessionStorage.getItem('hkmj-id'); if (!i) sessionStorage.setItem('hkmj-id', i = 'g' + rnd()); return i; } catch { return 'g' + rnd(); } }; // refresh 完仲係同一個人
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -847,6 +847,7 @@ window.MJ_WEB = (() => {
       for (const [k, v] of seen) if (now - v.t > TTL) { seen.delete(k); gone = true; }
       if (gone) fire(); tx(!isHost && !seen.size);
       if (dir && !dir.open && now - dir.t > 12000) { try { dir.close(); } catch {} dir = null; } dial();
+      const l = `配對 ${peer?.open ? '✓' : '✗'}　直駁 ${[...conns].filter(c => c.open).length}　中轉 ${hubs.filter(b => b.up).length}/${hubs.length}`; if (stat.l !== l) { stat.l = l; fire(); }
       const line = hubs.some(b => b.up) || peer?.open;
       if (isHost ? !line && now - t0 > 8000 : !seen.size && now - t0 > 8000) status(line ? 'nohost' : 'net'); else if (isHost && line) status('ok');
     }, 3000);
@@ -1362,7 +1363,7 @@ function drawHome(fresh) {
   $('#h-t').textContent = netBad() || (h ? (ready ? (n ? '夠人就撳開始，空位由 bot 頂。' : WEB ? 'send 條 link 俾朋友，佢哋一入嚟你就見到。' : '叫朋友打開呢個遊戲，佢哋一入嚟你就見到。') : '開緊房…') : net.full ? '間房滿咗。' : net.to ? '等房主撳開始。' : (WEB ? st === 'nohost' : net.slow) ? '房主仲未上線。唔使走，佢一返嚟你就會自動入房。' : '駁緊線…');
   put($('#h-seats'), [0, 1, 2, 3].map(i => `<li class="${ls[i] ? 'in' : ''}">${ls[i] ? faceOf(i ? 4 : 0, 'win') : '<i></i>'}<b>${ls[i] || '等緊…'}</b>${ls[i] && !i ? '<small>房主</small>' : ''}</li>`).join(''));
   $('#copy').hidden = !(WEB && ready); $('#h-link').textContent = WEB && ready ? location.origin + location.pathname + '#r' + net.code : ''; $('#h-start').hidden = $('#h-rule').hidden = !h; $('#h-start').disabled = !n; $('#h-rule').textContent = `規則：${['雞糊', '1番', '', '3番起糊'][G.cfg.min]}，${G.cfg.rounds === 4 ? '四圈' : '一圈'}，限時 ${limit()} 秒`;
-  $('#net-how').hidden = !!WEB || !h;
+  $('#net-how').hidden = !!WEB || !h; $('#h-line').textContent = WEB && net.room?.stat.l ? '線路：' + net.room.stat.l : '';
 }
 function drawNet() { // 開咗波之後嘅連線狀態
   if (atHome()) return drawHome(); if (!$('#dlg-net').open) return;
