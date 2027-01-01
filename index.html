@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700&family=Noto+Serif+HK:wght@900&display=swap">
 <script>/* 一開頁就睇下有冇新版，有就轉過去（瀏覽器會 cache 住舊頁） */
-(() => { const V = 'ed2382ca', u = new URL(location.href);
+(() => { const V = '000b9b8f', u = new URL(location.href);
   if (!/^https/.test(u.protocol)) return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : V).then(t => {
     t = t.trim(); if (!/^[0-9a-f]{8}$/.test(t) || t === V || u.searchParams.get('v') === t) return;
@@ -1314,7 +1314,7 @@ const hide = () => { net.ask = null; $('#home').hidden = true; orient(); for (co
 function goHome() { clearTimeout(tm); live = false; for (const d of ['#dlg-net', '#dlg-set', '#dlg-end']) $(d).close(); $('#home').hidden = false; orient(); drawHome(true); }
 async function connect() { // 開頁：玩緊連線局或者等緊人就接返落去，否則停喺主頁
   const inv = /^#r(\d{6})$/.exec(location.hash)?.[1], back = remembered(), code = G?.net || G?.wait;
-  if (code && !(inv && inv !== String(code))) {
+  if (code && !inv) { // 撳邀請 link 入嚟嘅一定當朋友
     Object.assign(net, { code: String(code), name: clean(prefs.nick) || '房主', role: 'h' });
     if (G.net) { hide(); live = true; drive(); }
     if (await openRoom()) publish(); else net.role = null; drawNet(); return;
